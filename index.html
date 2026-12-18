@@ -1475,7 +1475,7 @@ function buildFieldWrap(f) {
   } else if (["radio","checkbox"].includes(f.type)) {
     inner += `<div class="fc-group ${hClass}">
       ${opts.map(o => `<div class="fc-pill">
-        <input type="${f.type}" name="${esc(f.key)}" id="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}" value="${esc(o)}" ${o===f.Default?"checked":""}>
+        <input type="${f.type}" name="${esc(f.key)}" id="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}" value="${esc(o)}" ${String(o)===String(f.Default)?"checked":""}>
         <label for="fc_${esc(f.key)}_${esc(o.replace(/\s/g,'_'))}">${esc(o)}</label>
       </div>`).join("")}
     </div>`;
@@ -1737,7 +1737,7 @@ if (f.dynamic_values) {
       const manual = inp.dataset.manual === "true";
       if (nv !== null && nv !== inp.dataset.last) {
         inp.value = nv; inp.dataset.last = nv; inp.dataset.manual = "false";
-      } else if (nv === null && !manual) { inp.value = f.Default || ""; }
+      } else if (nv === null && !manual) { inp.value = defVal(f.Default); }
     }
   }
 }
@@ -1974,7 +1974,7 @@ function getFormData(silent = false) {
       // Hidden fields don't reliably reflect their Default in the DOM — options may
       // have been swapped by dynamic_values, checkboxes unchecked, etc. Store the
       // configured Default directly rather than reading whatever the input currently holds.
-      out[f.key] = f.Default || "";
+      out[f.key] = defVal(f.Default);
       return;                                    // no required/validation while hidden
     }
 
@@ -2166,10 +2166,11 @@ function onFinalSubmitSuccess() {
   ST.config.forEach(f => {
     if (String(f.persistent).toUpperCase() !== "TRUE") {
       document.getElementsByName(f.key).forEach(i =>
-        i.type === "checkbox" || i.type === "radio"
-          ? i.checked = (i.value === f.Default) : i.value = f.Default || "");
-      const t = $("tags_" + f.key); if (t) t.innerHTML = "";
-      const h = $("hidden_" + f.key); if (h) h.value = f.Default || "";
+  i.type === "checkbox" || i.type === "radio"
+    ? i.checked = (String(i.value) === String(f.Default))
+    : i.value = defVal(f.Default));
+const t = $("tags_" + f.key); if (t) t.innerHTML = "";
+const h = $("hidden_" + f.key); if (h) h.value = defVal(f.Default);
     }
   });
       document.querySelectorAll(".ff[data-dep]").forEach(w => { w.dataset.touched = ""; w.dataset.free = ""; w.querySelector(".dep-dot")?.classList.remove("free"); depApply(w); });
@@ -2717,7 +2718,7 @@ function addCfgRow(d = {}) {
     hide_condition:"type=Review:TRUE", dynamic_values:"country=India:Delhi,Pune|country=USA:NYC,LA",
     Alignment:"V / H / A / Row1", validation:">=1&<=100", dynamic_label:"type=Bug:Bug ID|type=Task:Task ID"
   };
-  const inp = (k,w) => `<td><input class="cfg-in" style="min-width:${w}px" value="${esc(d[k]||'')}" data-k="${k}" placeholder="${esc(HINT[k]||'')}" title="${esc(HINT[k]||'')}"></td>`;
+  const inp = (k,w) => `<td><input class="cfg-in" style="min-width:${w}px" value="${esc(d[k] ?? '')}" data-k="${k}" placeholder="${esc(HINT[k]||'')}" title="${esc(HINT[k]||'')}"></td>`;
   const sel = (k,opts) => `<td><select class="cfg-sel" data-k="${k}">${opts.map(o=>`<option ${(d[k]||"")===o?"selected":""}>${o}</option>`).join("")}</select></td>`;
   const bool = k => {
     const v = String(d[k]||"").toLowerCase().trim();
